@@ -23,6 +23,7 @@ import com.hrmspro.modules.department.dto.PageResponse;
 import com.hrmspro.modules.employee.domain.Employee;
 import com.hrmspro.modules.employee.domain.EmploymentStatus;
 import com.hrmspro.modules.employee.repository.EmployeeRepository;
+import com.hrmspro.modules.settings.repository.HolidayRepository;
 import com.hrmspro.modules.user.domain.AccountStatus;
 import com.hrmspro.modules.user.domain.Role;
 import com.hrmspro.shared.events.AttendanceCorrectedEvent;
@@ -82,6 +83,9 @@ public class AttendanceService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private HolidayRepository holidayRepository;
+
     public AttendanceService(
         AttendanceRecordRepository attendanceRecordRepository,
         AttendancePolicyRepository attendancePolicyRepository,
@@ -109,6 +113,16 @@ public class AttendanceService {
         ZoneId businessZone = parseZone(policy.getTimezone());
         OffsetDateTime now = OffsetDateTime.now(clock);
         LocalDate attendanceDate = now.atZoneSameInstant(businessZone).toLocalDate();
+
+        if (holidayRepository != null) {
+            holidayRepository.findFirstByHolidayDateAndArchivedFalseAndActiveTrue(attendanceDate)
+                .ifPresent(holiday -> {
+                    throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Cannot check in on configured holiday " + holiday.getName() + " (" + attendanceDate + ")."
+                    );
+                });
+        }
 
         AttendanceRecord existing = attendanceRecordRepository
             .findByEmployee_IdAndAttendanceDate(employee.getId(), attendanceDate)
@@ -167,6 +181,16 @@ public class AttendanceService {
         ZoneId businessZone = parseZone(policy.getTimezone());
         OffsetDateTime now = OffsetDateTime.now(clock);
         LocalDate attendanceDate = now.atZoneSameInstant(businessZone).toLocalDate();
+
+        if (holidayRepository != null) {
+            holidayRepository.findFirstByHolidayDateAndArchivedFalseAndActiveTrue(attendanceDate)
+                .ifPresent(holiday -> {
+                    throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Cannot check in on configured holiday " + holiday.getName() + " (" + attendanceDate + ")."
+                    );
+                });
+        }
 
         AttendanceRecord record = attendanceRecordRepository
             .findByEmployee_IdAndAttendanceDate(employee.getId(), attendanceDate)

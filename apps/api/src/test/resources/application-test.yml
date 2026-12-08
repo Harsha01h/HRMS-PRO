@@ -52,3 +52,11 @@ app:
     notify-hr-on-expiry: true
     retention-days-after-archive: 2555
     allow-permanent-deletion-by-super-admin: true
+  helpdesk:
+    timezone: Asia/Kolkata
+    max-attachment-size-bytes: 10485760
+    reopen-window-days: 7
+    auto-close-days-after-resolution: 0
+    approaching-sla-minutes-threshold: 60
+    duplicate-submission-window-seconds: 60
+    allow-senior-manager-confidential-access: false

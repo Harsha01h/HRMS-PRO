@@ -79,6 +79,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID>, JpaSp
         """)
     List<Object[]> countDepartmentDistribution();
 
+    @EntityGraph(attributePaths = {"user", "department", "reportingManager"})
+    @Query("select e from Employee e")
+    List<Employee> findAllWithDetails();
+
     @Query("select e.dateOfJoining from Employee e where e.dateOfJoining is not null order by e.dateOfJoining asc")
     List<LocalDate> findAllJoiningDatesOrdered();
 }

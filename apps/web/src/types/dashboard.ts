@@ -34,6 +34,10 @@ export interface AdminMetrics {
   expiringDocumentsCount: number;
   expiredDocumentsCount: number;
   overdueDocumentRequestsCount: number;
+  openSupportTicketsCount: number;
+  urgentSupportTicketsCount: number;
+  overdueSupportTicketsCount: number;
+  slaBreachedTicketsCount: number;
 }
 
 export interface ManagerMetrics {
@@ -85,6 +89,9 @@ export interface EmployeeMetrics {
   rejectedDocumentsCount: number;
   expiringDocumentsCount: number;
   pendingPolicyAcknowledgmentsCount: number;
+  myOpenTicketsCount: number;
+  myWaitingReplyTicketsCount: number;
+  myRecentlyResolvedTicketsCount: number;
 }
 
 export interface DashboardSummary {

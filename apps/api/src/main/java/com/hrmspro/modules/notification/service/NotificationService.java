@@ -6,6 +6,8 @@ import com.hrmspro.modules.notification.domain.NotificationType;
 import com.hrmspro.modules.notification.dto.NotificationResponse;
 import com.hrmspro.modules.notification.dto.UnreadCountResponse;
 import com.hrmspro.modules.notification.repository.NotificationRepository;
+import com.hrmspro.modules.settings.domain.UserPreference;
+import com.hrmspro.modules.settings.repository.UserPreferenceRepository;
 import com.hrmspro.modules.user.domain.User;
 import com.hrmspro.shared.exception.ApiException;
 import com.hrmspro.shared.security.AuthUserPrincipal;
@@ -37,11 +39,18 @@ public class NotificationService {
         "/payroll",
         "/recruitment",
         "/documents",
+        "/helpdesk",
+        "/reports",
+        "/settings",
+        "/my-team",
         "/my-profile"
     );
 
     private final NotificationRepository notificationRepository;
     private final Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserPreferenceRepository userPreferenceRepository;
 
     public NotificationService(NotificationRepository notificationRepository, Clock clock) {
         this.notificationRepository = notificationRepository;
@@ -124,6 +133,9 @@ public class NotificationService {
         if (recipient == null || recipient.getId() == null) {
             return;
         }
+        if (userPreferenceRepository != null && !isNotificationTypeAllowed(recipient.getId(), type)) {
+            return;
+        }
         String cleanKey = deduplicationKey != null && !deduplicationKey.isBlank()
             ? deduplicationKey.trim()
             : null;
@@ -175,6 +187,21 @@ public class NotificationService {
             n.getActionUrl(),
             n.getCreatedAt()
         );
+    }
+
+    private boolean isNotificationTypeAllowed(UUID userId, NotificationType type) {
+        UserPreference pref = userPreferenceRepository.findByUser_Id(userId).orElse(null);
+        if (pref == null || type == null) {
+            return true;
+        }
+        String n = type.name();
+        if (n.startsWith("LEAVE_")) return pref.isNotifyLeaveEvents();
+        if (n.startsWith("ATTENDANCE_")) return pref.isNotifyAttendanceEvents();
+        if (n.startsWith("PAYROLL_") || n.startsWith("PAYSLIP_")) return pref.isNotifyPayrollEvents();
+        if (n.startsWith("RECRUITMENT_") || n.startsWith("INTERVIEW_") || n.startsWith("OFFER_")) return pref.isNotifyRecruitmentEvents();
+        if (n.startsWith("DOCUMENT_")) return pref.isNotifyDocumentEvents();
+        if (n.startsWith("HELPDESK_") || n.startsWith("TICKET_")) return pref.isNotifyHelpdeskEvents();
+        return true;
     }
 
     private UUID requireUserId(AuthUserPrincipal principal) {

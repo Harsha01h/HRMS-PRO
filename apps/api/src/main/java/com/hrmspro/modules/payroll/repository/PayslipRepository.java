@@ -33,5 +33,11 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
         PayslipStatus status
     );
 
+    @EntityGraph(attributePaths = {"payrollRun", "payrollRecord", "employee", "employee.department", "publishedBy"})
+    List<Payslip> findByEmployee_IdAndStatusOrderByPayrollYearDescPayrollMonthDesc(
+        UUID employeeId,
+        PayslipStatus status
+    );
+
     long countByPayrollRun_IdAndStatus(UUID payrollRunId, PayslipStatus status);
 }

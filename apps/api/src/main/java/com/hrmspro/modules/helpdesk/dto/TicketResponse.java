@@ -1,0 +1,63 @@
+package com.hrmspro.modules.helpdesk.dto;
+
+import com.hrmspro.modules.helpdesk.domain.ConfidentialityLevel;
+import com.hrmspro.modules.helpdesk.domain.RelatedEntityType;
+import com.hrmspro.modules.helpdesk.domain.SlaCalendarType;
+import com.hrmspro.modules.helpdesk.domain.TicketPriority;
+import com.hrmspro.modules.helpdesk.domain.TicketStatus;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+public record TicketResponse(
+    UUID id,
+    String ticketNumber,
+    String subject,
+    String description,
+    UUID categoryId,
+    String categoryCode,
+    String categoryName,
+    TicketPriority priority,
+    TicketStatus status,
+    UUID requesterEmployeeId,
+    String requesterEmployeeCode,
+    String requesterName,
+    String requesterDepartmentName,
+    UUID createdByUserId,
+    String createdByName,
+    UUID assignedToEmployeeId,
+    String assignedToEmployeeCode,
+    String assignedToName,
+    UUID assignedGroupId,
+    String assignedGroupName,
+    RelatedEntityType relatedEntityType,
+    UUID relatedEntityId,
+    String relatedRecordLabel,
+    ConfidentialityLevel confidentialityLevel,
+    String slaPolicyName,
+    SlaCalendarType slaCalendarType,
+    boolean slaPauseOnWaiting,
+    int firstResponseMinutesTarget,
+    int resolutionMinutesTarget,
+    OffsetDateTime firstResponseDueAt,
+    OffsetDateTime resolutionDueAt,
+    OffsetDateTime firstRespondedAt,
+    boolean firstResponseBreached,
+    boolean resolutionBreached,
+    boolean firstResponseOverdueNow,
+    boolean resolutionOverdueNow,
+    long firstResponseRemainingMinutes,
+    long resolutionRemainingMinutes,
+    boolean slaPaused,
+    long totalPausedSeconds,
+    OffsetDateTime resolvedAt,
+    OffsetDateTime closedAt,
+    OffsetDateTime reopenedAt,
+    int reopenCount,
+    String resolutionSummary,
+    String cancellationReason,
+    int escalationLevel,
+    OffsetDateTime createdAt,
+    OffsetDateTime updatedAt,
+    Long version
+) {
+}

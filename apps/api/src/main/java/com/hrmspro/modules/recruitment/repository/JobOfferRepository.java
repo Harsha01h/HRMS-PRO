@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,6 +43,9 @@ public interface JobOfferRepository
 
     @EntityGraph(attributePaths = {"department", "approvedBy"})
     List<JobOffer> findByJobApplication_IdOrderByRevisionNumberDesc(UUID jobApplicationId);
+
+    @EntityGraph(attributePaths = {"jobApplication", "jobApplication.jobOpening", "jobApplication.jobOpening.department", "department"})
+    List<JobOffer> findAll(@Nullable Specification<JobOffer> spec, Sort sort);
 
     Optional<JobOffer> findTopByJobApplication_IdAndStatusOrderByRevisionNumberDesc(
         UUID jobApplicationId,

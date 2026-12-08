@@ -31,6 +31,10 @@ import com.hrmspro.modules.leave.repository.LeaveBalanceAdjustmentRepository;
 import com.hrmspro.modules.leave.repository.LeaveBalanceRepository;
 import com.hrmspro.modules.leave.repository.LeaveRequestRepository;
 import com.hrmspro.modules.leave.repository.LeaveTypeRepository;
+import com.hrmspro.modules.settings.domain.Holiday;
+import com.hrmspro.modules.settings.domain.OrganizationSetting;
+import com.hrmspro.modules.settings.repository.HolidayRepository;
+import com.hrmspro.modules.settings.repository.OrganizationSettingRepository;
 import com.hrmspro.modules.user.domain.AccountStatus;
 import com.hrmspro.modules.user.domain.Role;
 import com.hrmspro.modules.user.domain.User;
@@ -88,6 +92,12 @@ public class LeaveService {
     private final LeaveEventNotifier leaveEventNotifier;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private HolidayRepository holidayRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OrganizationSettingRepository orgSettingRepository;
 
     public LeaveService(
         LeaveTypeRepository leaveTypeRepository,
@@ -806,10 +816,24 @@ public class LeaveService {
                 .orElse(Set.of());
         }
 
+        Set<LocalDate> holidayDates = Set.of();
+        boolean excludeHolidays = orgSettingRepository == null
+            || orgSettingRepository.findBySettingKey(OrganizationSetting.DEFAULT_KEY)
+                .map(OrganizationSetting::isExcludeHolidaysFromLeave)
+                .orElse(true);
+        if (excludeHolidays && holidayRepository != null) {
+            holidayDates = holidayRepository
+                .findByHolidayDateBetweenAndArchivedFalseAndActiveTrueOrderByHolidayDateAsc(startDate, endDate)
+                .stream()
+                .filter(h -> !h.isOptionalHoliday())
+                .map(Holiday::getHolidayDate)
+                .collect(java.util.stream.Collectors.toSet());
+        }
+
         int days = 0;
         LocalDate cursor = startDate;
         while (!cursor.isAfter(endDate)) {
-            if (!configuredWeeklyOffs.contains(cursor.getDayOfWeek())) {
+            if (!configuredWeeklyOffs.contains(cursor.getDayOfWeek()) && !holidayDates.contains(cursor)) {
                 days++;
             }
             cursor = cursor.plusDays(1);

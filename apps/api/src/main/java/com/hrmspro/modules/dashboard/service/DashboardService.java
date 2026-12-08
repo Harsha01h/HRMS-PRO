@@ -20,6 +20,10 @@ import com.hrmspro.modules.dashboard.dto.UpcomingEventResponse;
 import com.hrmspro.modules.dashboard.repository.ActivityEventRepository;
 import com.hrmspro.modules.documents.dto.DocumentSummaryResponse;
 import com.hrmspro.modules.documents.service.DocumentReportService;
+import com.hrmspro.modules.helpdesk.domain.HelpdeskTicket;
+import com.hrmspro.modules.helpdesk.domain.TicketPriority;
+import com.hrmspro.modules.helpdesk.domain.TicketStatus;
+import com.hrmspro.modules.helpdesk.repository.HelpdeskTicketRepository;
 import com.hrmspro.modules.department.domain.Department;
 import com.hrmspro.modules.department.domain.DepartmentStatus;
 import com.hrmspro.modules.department.dto.PageResponse;
@@ -93,6 +97,7 @@ public class DashboardService {
     private final ObjectProvider<JobApplicationRepository> jobApplicationRepositoryProvider;
     private final ObjectProvider<InterviewRepository> interviewRepositoryProvider;
     private final ObjectProvider<DocumentReportService> documentReportServiceProvider;
+    private final ObjectProvider<HelpdeskTicketRepository> helpdeskTicketRepositoryProvider;
     private final Clock clock;
 
     public DashboardService(
@@ -111,6 +116,7 @@ public class DashboardService {
         ObjectProvider<JobApplicationRepository> jobApplicationRepositoryProvider,
         ObjectProvider<InterviewRepository> interviewRepositoryProvider,
         ObjectProvider<DocumentReportService> documentReportServiceProvider,
+        ObjectProvider<HelpdeskTicketRepository> helpdeskTicketRepositoryProvider,
         Clock clock
     ) {
         this.employeeRepository = employeeRepository;
@@ -128,6 +134,7 @@ public class DashboardService {
         this.jobApplicationRepositoryProvider = jobApplicationRepositoryProvider;
         this.interviewRepositoryProvider = interviewRepositoryProvider;
         this.documentReportServiceProvider = documentReportServiceProvider;
+        this.helpdeskTicketRepositoryProvider = helpdeskTicketRepositoryProvider;
         this.clock = clock;
     }
 
@@ -533,6 +540,35 @@ public class DashboardService {
         long expiredDocumentsCount = docSummary != null ? docSummary.expiredDocuments() : 0L;
         long overdueDocumentRequestsCount = docSummary != null ? docSummary.overdueDocumentRequests() : 0L;
 
+        long openSupportTicketsCount = 0L;
+        long urgentSupportTicketsCount = 0L;
+        long overdueSupportTicketsCount = 0L;
+        long slaBreachedTicketsCount = 0L;
+        HelpdeskTicketRepository hdRepo = helpdeskTicketRepositoryProvider.getIfAvailable();
+        if (hdRepo != null) {
+            OffsetDateTime now = OffsetDateTime.now(clock);
+            var activeHd = java.util.EnumSet.of(
+                TicketStatus.OPEN,
+                TicketStatus.ASSIGNED,
+                TicketStatus.IN_PROGRESS,
+                TicketStatus.WAITING_FOR_EMPLOYEE,
+                TicketStatus.REOPENED
+            );
+            for (HelpdeskTicket t : hdRepo.findAll()) {
+                if (activeHd.contains(t.getStatus())) {
+                    openSupportTicketsCount++;
+                    if (t.getPriority() == TicketPriority.URGENT) urgentSupportTicketsCount++;
+                    boolean paused = t.getStatus() == TicketStatus.WAITING_FOR_EMPLOYEE && t.isSlaPauseOnWaiting();
+                    if (!paused && ((t.getFirstRespondedAt() == null && now.isAfter(t.getFirstResponseDueAt())) || now.isAfter(t.getResolutionDueAt()))) {
+                        overdueSupportTicketsCount++;
+                    }
+                }
+                if (t.isFirstResponseBreached() || t.isResolutionBreached()) {
+                    slaBreachedTicketsCount++;
+                }
+            }
+        }
+
         return new DashboardSummaryResponse.AdminMetrics(
             totalEmployees,
             activeEmployees,
@@ -564,7 +600,11 @@ public class DashboardService {
             pendingDocumentVerificationsCount,
             expiringDocumentsCount,
             expiredDocumentsCount,
-            overdueDocumentRequestsCount
+            overdueDocumentRequestsCount,
+            openSupportTicketsCount,
+            urgentSupportTicketsCount,
+            overdueSupportTicketsCount,
+            slaBreachedTicketsCount
         );
     }
 
@@ -658,6 +698,25 @@ public class DashboardService {
         long expiringDocumentsCount = docSummary != null ? docSummary.expiringSoonDocuments() : 0L;
         long pendingPolicyAcknowledgmentsCount = docSummary != null ? docSummary.pendingPolicyAcknowledgments() : 0L;
 
+        long myOpenTicketsCount = 0L;
+        long myWaitingReplyTicketsCount = 0L;
+        long myRecentlyResolvedTicketsCount = 0L;
+        HelpdeskTicketRepository hdRepo = helpdeskTicketRepositoryProvider.getIfAvailable();
+        if (hdRepo != null) {
+            myOpenTicketsCount = hdRepo.countByRequester_IdAndStatusIn(
+                employee.getId(),
+                java.util.List.of(TicketStatus.OPEN, TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS, TicketStatus.REOPENED, TicketStatus.WAITING_FOR_EMPLOYEE)
+            );
+            myWaitingReplyTicketsCount = hdRepo.countByRequester_IdAndStatusIn(
+                employee.getId(),
+                java.util.List.of(TicketStatus.WAITING_FOR_EMPLOYEE)
+            );
+            myRecentlyResolvedTicketsCount = hdRepo.countByRequester_IdAndStatusIn(
+                employee.getId(),
+                java.util.List.of(TicketStatus.RESOLVED)
+            );
+        }
+
         return new DashboardSummaryResponse.EmployeeMetrics(
             employee.getEmployeeCode(),
             (employee.getFirstName() + " " + employee.getLastName()).trim(),
@@ -690,7 +749,10 @@ public class DashboardService {
             pendingDocumentRequestsCount,
             rejectedDocumentsCount,
             expiringDocumentsCount,
-            pendingPolicyAcknowledgmentsCount
+            pendingPolicyAcknowledgmentsCount,
+            myOpenTicketsCount,
+            myWaitingReplyTicketsCount,
+            myRecentlyResolvedTicketsCount
         );
     }
 
