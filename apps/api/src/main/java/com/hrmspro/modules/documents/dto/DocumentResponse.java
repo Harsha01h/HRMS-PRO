@@ -1,0 +1,58 @@
+package com.hrmspro.modules.documents.dto;
+
+import com.hrmspro.modules.documents.domain.CategoryType;
+import com.hrmspro.modules.documents.domain.DocumentStatus;
+import com.hrmspro.modules.documents.domain.DocumentVisibility;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+public record DocumentResponse(
+    UUID id,
+    String documentCode,
+    String title,
+    String description,
+    UUID categoryId,
+    String categoryCode,
+    String categoryName,
+    CategoryType categoryType,
+    boolean categorySensitive,
+    boolean categoryRequiresVerification,
+    UUID ownerEmployeeId,
+    String ownerEmployeeCode,
+    String ownerEmployeeName,
+    String ownerDepartmentName,
+    UUID departmentId,
+    String departmentName,
+    UUID uploadedByUserId,
+    String uploadedByName,
+    int currentVersion,
+    String currentFileName,
+    String currentContentType,
+    Long currentFileSize,
+    DocumentVisibility visibility,
+    DocumentStatus status,
+    DocumentStatus lastVerificationStatus,
+    boolean expired,
+    Long daysUntilExpiry,
+    LocalDate issueDate,
+    LocalDate expiryDate,
+    UUID verifiedByUserId,
+    String verifiedByName,
+    OffsetDateTime verifiedAt,
+    Integer verifiedVersionNumber,
+    String rejectionReason,
+    boolean published,
+    OffsetDateTime publishedAt,
+    boolean requiresAcknowledgment,
+    Integer acknowledgmentVersionRequired,
+    boolean acknowledgedByCurrentUser,
+    long acknowledgmentCount,
+    boolean legalHold,
+    String sourceModule,
+    UUID sourceReferenceId,
+    OffsetDateTime createdAt,
+    OffsetDateTime updatedAt,
+    OffsetDateTime archivedAt
+) {
+}

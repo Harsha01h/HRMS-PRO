@@ -1,0 +1,103 @@
+package com.hrmspro.modules.dashboard.dto;
+
+import com.hrmspro.modules.attendance.domain.AttendanceStatus;
+import com.hrmspro.modules.leave.dto.LeaveBalanceResponse;
+import com.hrmspro.modules.user.domain.Role;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+public record DashboardSummaryResponse(
+    Role role,
+    String timezone,
+    LocalDate today,
+    AdminMetrics adminMetrics,
+    ManagerMetrics managerMetrics,
+    EmployeeMetrics employeeMetrics
+) {
+    public record AdminMetrics(
+        long totalEmployees,
+        long activeEmployees,
+        long inactiveEmployees,
+        long terminatedEmployees,
+        long onLeaveStatusEmployees,
+        long totalDepartments,
+        long activeDepartments,
+        long presentToday,
+        long onTimeToday,
+        long lateToday,
+        long halfDayToday,
+        long absentToday,
+        long onLeaveToday,
+        boolean attendanceRateAvailable,
+        double attendancePercentage,
+        long pendingLeaveRequests,
+        long approvedLeaveRequests,
+        long rejectedLeaveRequests,
+        long recentEmployeeAdditions,
+        String latestPayrollPeriod,
+        String latestPayrollStatus,
+        long latestPayrollEmployees,
+        boolean payrollActionRequired,
+        long openJobsCount,
+        long openVacanciesCount,
+        long pendingOffersCount,
+        long monthlyHiresCount,
+        long pendingDocumentVerificationsCount,
+        long expiringDocumentsCount,
+        long expiredDocumentsCount,
+        long overdueDocumentRequestsCount
+    ) {}
+
+    public record ManagerMetrics(
+        long teamSize,
+        long activeTeamMembers,
+        long presentToday,
+        long onTimeToday,
+        long lateToday,
+        long halfDayToday,
+        long absentToday,
+        long onLeaveToday,
+        boolean attendanceRateAvailable,
+        double attendancePercentage,
+        long pendingTeamLeaveApprovals,
+        long approvedTeamLeaves,
+        long rejectedTeamLeaves
+    ) {}
+
+    public record EmployeeMetrics(
+        String employeeCode,
+        String fullName,
+        String departmentName,
+        String designation,
+        AttendanceStatus todayAttendanceStatus,
+        boolean checkedIn,
+        boolean checkedOut,
+        boolean canCheckIn,
+        boolean canCheckOut,
+        OffsetDateTime checkInTime,
+        OffsetDateTime checkOutTime,
+        Integer totalWorkingMinutes,
+        Integer lateMinutes,
+        long monthlyPresentDays,
+        long monthlyLateDays,
+        long monthlyHalfDays,
+        long monthlyAbsentDays,
+        long monthlyOnLeaveDays,
+        boolean monthlyRateAvailable,
+        double monthlyAttendancePercentage,
+        long pendingLeaveRequests,
+        long approvedLeaveRequests,
+        long rejectedLeaveRequests,
+        List<LeaveBalanceResponse> leaveBalances,
+        UUID latestPublishedPayslipId,
+        String latestPublishedPayslipNumber,
+        String latestPublishedPayslipPeriod,
+        long upcomingAssignedInterviewsCount,
+        long pendingDocumentRequestsCount,
+        long rejectedDocumentsCount,
+        long expiringDocumentsCount,
+        long pendingPolicyAcknowledgmentsCount
+    ) {}
+}

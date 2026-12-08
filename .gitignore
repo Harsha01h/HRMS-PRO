@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.DS_Store
+.idea/
+.vscode/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+target/
+.mvn/wrapper/maven-wrapper.jar
+data/
+*.tsbuildinfo
+

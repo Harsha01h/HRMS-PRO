@@ -1,0 +1,54 @@
+app:
+  cors:
+    allowed-origins: http://localhost:5173
+  security:
+    jwt:
+      issuer: hrms-pro-api-test
+      access-token-ttl: PT15M
+      refresh-token-ttl: P14D
+      reset-token-ttl: PT30M
+      secret: test-only-jwt-signing-secret-with-more-than-32-bytes
+  attendance:
+    timezone: Asia/Kolkata
+    work-start-time: "09:30"
+    work-end-time: "18:30"
+    grace-period-minutes: 15
+    min-full-day-minutes: 480
+    min-half-day-minutes: 240
+    weekly-off-days:
+      - SATURDAY
+      - SUNDAY
+  leave:
+    max-past-days-allowed: 0
+    max-advance-days-allowed: 365
+    exclude-configured-weekly-offs: false
+    allow-cancel-approved-future-only: false
+  payroll:
+    currency-code: INR
+    timezone: Asia/Kolkata
+    default-proration-basis: CALENDAR_DAYS
+    treat-missing-attendance-as-absent: false
+    auto-publish-payslips-on-finalize: true
+    enable-late-deduction: false
+    enable-overtime-pay: false
+    company-display-name: HRMS Pro Test
+  recruitment:
+    resume-storage-dir: ./target/test-resumes
+    max-resume-size-bytes: 10485760
+    company-display-name: HRMS Pro Test
+    default-currency: INR
+    timezone: Asia/Kolkata
+    allow-hr-offer-approval: false
+    allow-manager-compensation-view: false
+    candidate-retention-days: 730
+  documents:
+    storage-dir: ./target/test-documents
+    max-file-size-bytes: 10485760
+    timezone: Asia/Kolkata
+    reminder-days:
+      - 60
+      - 30
+      - 7
+    notify-hr-on-expiry: true
+    retention-days-after-archive: 2555
+    allow-permanent-deletion-by-super-admin: true

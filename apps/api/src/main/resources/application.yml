@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: hrms-pro-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/hrms_pro}
+    username: ${SPRING_DATASOURCE_USERNAME:hrms}
+    password: ${SPRING_DATASOURCE_PASSWORD:hrms}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 12MB
+
+server:
+  servlet:
+    context-path: /
+  error:
+    include-message: always
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    jwt:
+      issuer: ${APP_SECURITY_JWT_ISSUER:hrms-pro-api}
+      access-token-ttl: ${APP_SECURITY_JWT_ACCESS_TOKEN_TTL:PT15M}
+      refresh-token-ttl: ${APP_SECURITY_JWT_REFRESH_TOKEN_TTL:P14D}
+      reset-token-ttl: ${APP_SECURITY_JWT_RESET_TOKEN_TTL:PT30M}
+      secret: ${APP_SECURITY_JWT_SECRET:change-me-with-a-minimum-32-character-secret}
+  attendance:
+    timezone: ${APP_ATTENDANCE_TIMEZONE:Asia/Kolkata}
+    work-start-time: ${APP_ATTENDANCE_WORK_START_TIME:09:30}
+    work-end-time: ${APP_ATTENDANCE_WORK_END_TIME:18:30}
+    grace-period-minutes: ${APP_ATTENDANCE_GRACE_PERIOD_MINUTES:15}
+    min-full-day-minutes: ${APP_ATTENDANCE_MIN_FULL_DAY_MINUTES:480}
+    min-half-day-minutes: ${APP_ATTENDANCE_MIN_HALF_DAY_MINUTES:240}
+    weekly-off-days: ${APP_ATTENDANCE_WEEKLY_OFF_DAYS:SATURDAY,SUNDAY}
+  leave:
+    max-past-days-allowed: ${APP_LEAVE_MAX_PAST_DAYS_ALLOWED:0}
+    max-advance-days-allowed: ${APP_LEAVE_MAX_ADVANCE_DAYS_ALLOWED:365}
+    exclude-configured-weekly-offs: ${APP_LEAVE_EXCLUDE_WEEKLY_OFFS:false}
+    allow-cancel-approved-future-only: ${APP_LEAVE_ALLOW_CANCEL_APPROVED_FUTURE_ONLY:false}
+  payroll:
+    currency-code: ${APP_PAYROLL_CURRENCY_CODE:INR}
+    timezone: ${APP_PAYROLL_TIMEZONE:Asia/Kolkata}
+    default-proration-basis: ${APP_PAYROLL_DEFAULT_PRORATION_BASIS:CALENDAR_DAYS}
+    treat-missing-attendance-as-absent: ${APP_PAYROLL_TREAT_MISSING_ATTENDANCE_AS_ABSENT:false}
+    auto-publish-payslips-on-finalize: ${APP_PAYROLL_AUTO_PUBLISH_PAYSLIPS_ON_FINALIZE:true}
+    enable-late-deduction: ${APP_PAYROLL_ENABLE_LATE_DEDUCTION:false}
+    enable-overtime-pay: ${APP_PAYROLL_ENABLE_OVERTIME_PAY:false}
+    company-display-name: ${APP_PAYROLL_COMPANY_DISPLAY_NAME:HRMS Pro}
+  recruitment:
+    resume-storage-dir: ${APP_RECRUITMENT_RESUME_STORAGE_DIR:./data/recruitment-resumes}
+    max-resume-size-bytes: ${APP_RECRUITMENT_MAX_RESUME_SIZE_BYTES:10485760}
+    company-display-name: ${APP_RECRUITMENT_COMPANY_DISPLAY_NAME:HRMS Pro}
+    default-currency: ${APP_RECRUITMENT_DEFAULT_CURRENCY:INR}
+    timezone: ${APP_RECRUITMENT_TIMEZONE:Asia/Kolkata}
+    allow-hr-offer-approval: ${APP_RECRUITMENT_ALLOW_HR_OFFER_APPROVAL:false}
+    allow-manager-compensation-view: ${APP_RECRUITMENT_ALLOW_MANAGER_COMPENSATION_VIEW:false}
+    candidate-retention-days: ${APP_RECRUITMENT_CANDIDATE_RETENTION_DAYS:730}
+  documents:
+    storage-dir: ${APP_DOCUMENTS_STORAGE_DIR:./data/documents}
+    max-file-size-bytes: ${APP_DOCUMENTS_MAX_FILE_SIZE_BYTES:10485760}
+    timezone: ${APP_DOCUMENTS_TIMEZONE:Asia/Kolkata}
+    reminder-days: ${APP_DOCUMENTS_REMINDER_DAYS:60,30,7}
+    notify-hr-on-expiry: ${APP_DOCUMENTS_NOTIFY_HR_ON_EXPIRY:true}
+    retention-days-after-archive: ${APP_DOCUMENTS_RETENTION_DAYS_AFTER_ARCHIVE:2555}
+    allow-permanent-deletion-by-super-admin: ${APP_DOCUMENTS_ALLOW_PERMANENT_DELETION:true}
+
