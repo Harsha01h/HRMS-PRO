@@ -306,6 +306,19 @@ export function DashboardPage() {
                       {admin.overdueDocumentRequestsCount} overdue
                     </button>
                   ) : null}
+                  {admin.openSupportTicketsCount > 0 ||
+                  admin.overdueSupportTicketsCount > 0 ||
+                  admin.urgentSupportTicketsCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/helpdesk")}
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-foreground hover:bg-accent"
+                    >
+                      Helpdesk: {admin.openSupportTicketsCount} open •{" "}
+                      {admin.urgentSupportTicketsCount} urgent •{" "}
+                      {admin.overdueSupportTicketsCount} overdue
+                    </button>
+                  ) : null}
                 </CardContent>
               </Card>
             </div>
@@ -497,6 +510,20 @@ export function DashboardPage() {
                       Docs: {personal.pendingDocumentRequestsCount} req •{" "}
                       {personal.pendingPolicyAcknowledgmentsCount} ack
                       {personal.rejectedDocumentsCount > 0 ? ` • ${personal.rejectedDocumentsCount} rejected` : ""}
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  ) : null}
+                  {personal.myOpenTicketsCount > 0 ||
+                  personal.myWaitingReplyTicketsCount > 0 ||
+                  personal.myRecentlyResolvedTicketsCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/helpdesk")}
+                      className="mt-2 ml-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Tickets: {personal.myOpenTicketsCount} open •{" "}
+                      {personal.myWaitingReplyTicketsCount} waiting •{" "}
+                      {personal.myRecentlyResolvedTicketsCount} resolved
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   ) : null}

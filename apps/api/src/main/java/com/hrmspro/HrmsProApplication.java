@@ -2,6 +2,7 @@ package com.hrmspro;
 
 import com.hrmspro.modules.attendance.config.AttendanceProperties;
 import com.hrmspro.modules.documents.config.DocumentsProperties;
+import com.hrmspro.modules.helpdesk.config.HelpdeskProperties;
 import com.hrmspro.modules.leave.config.LeaveProperties;
 import com.hrmspro.modules.payroll.config.PayrollProperties;
 import com.hrmspro.modules.recruitment.config.RecruitmentProperties;
@@ -23,7 +24,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
     LeaveProperties.class,
     PayrollProperties.class,
     RecruitmentProperties.class,
-    DocumentsProperties.class
+    DocumentsProperties.class,
+    HelpdeskProperties.class
 })
 public class HrmsProApplication {
 

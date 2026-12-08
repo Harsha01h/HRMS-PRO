@@ -53,7 +53,8 @@ public class JwtService {
             .expiration(Date.from(expiresAt.toInstant()))
             .claims(Map.of(
                 "role", user.getRole().name(),
-                "userId", user.getId().toString()
+                "userId", user.getId().toString(),
+                "tv", user.getTokenVersion()
             ))
             .signWith(signingKey())
             .compact();
@@ -68,11 +69,16 @@ public class JwtService {
     }
 
     public boolean isValid(String token, AuthUserPrincipal principal) {
-        String username = extractUsername(token);
+        Claims claims = parseClaims(token);
+        String username = claims.getSubject();
+        Integer tokenVersionClaim = claims.get("tv", Integer.class);
+        int tokenTv = tokenVersionClaim != null ? tokenVersionClaim : 0;
+        int currentTv = principal.getUser().getTokenVersion();
         return principal.isEnabled()
             && username != null
             && username.equalsIgnoreCase(principal.getUsername())
-            && extractExpiration(token).isAfter(OffsetDateTime.now());
+            && tokenTv == currentTv
+            && claims.getExpiration().toInstant().atOffset(ZoneOffset.UTC).isAfter(OffsetDateTime.now());
     }
 
     private Claims parseClaims(String token) {

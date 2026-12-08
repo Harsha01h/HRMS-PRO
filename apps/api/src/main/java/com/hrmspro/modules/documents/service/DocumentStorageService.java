@@ -37,6 +37,7 @@ public class DocumentStorageService {
     private static final String XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final String JPEG_MIME = "image/jpeg";
     private static final String PNG_MIME = "image/png";
+    private static final String TXT_MIME = "text/plain";
 
     private static final Map<String, Set<String>> EXT_TO_ALLOWED_MIMES = Map.of(
         "pdf", Set.of(PDF_MIME),
@@ -143,6 +144,52 @@ public class DocumentStorageService {
 
         String canonicalMime = canonicalMimeFor(canonicalType);
         return persistBytes(safeOriginalName, canonicalMime, bytes);
+    }
+
+    public StoredDocumentFile storeHelpdeskAttachment(MultipartFile file, long maxBytes) {
+        if (file == null || file.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Uploaded attachment file must not be empty.");
+        }
+        long effectiveMax = maxBytes > 0 ? Math.min(maxBytes, properties.getMaxFileSizeBytes()) : properties.getMaxFileSizeBytes();
+        if (file.getSize() > effectiveMax) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "Attachment exceeds maximum allowed size (" + (effectiveMax / (1024L * 1024L)) + " MB).");
+        }
+        String rawName = file.getOriginalFilename() != null ? file.getOriginalFilename().trim() : "attachment";
+        String safeOriginalName = sanitizeFilename(rawName);
+        String ext = extractExtension(safeOriginalName);
+        String contentType = file.getContentType() != null ? file.getContentType().toLowerCase(Locale.ROOT).trim() : "";
+
+        if ("txt".equals(ext)) {
+            if (!TXT_MIME.equals(contentType) && !contentType.startsWith("text/plain;")) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid MIME type for TXT attachment.");
+            }
+            byte[] bytes;
+            try {
+                bytes = file.getBytes();
+            } catch (IOException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Unable to read uploaded TXT attachment.");
+            }
+            if ((long) bytes.length > effectiveMax) {
+                throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "Attachment payload exceeds allowed limit.");
+            }
+            validatePlainTextSafe(bytes);
+            return persistBytes(safeOriginalName, TXT_MIME, bytes);
+        }
+
+        return store(file, null);
+    }
+
+    private void validatePlainTextSafe(byte[] bytes) {
+        for (byte b : bytes) {
+            int unsigned = b & 0xFF;
+            if (unsigned == 0x00 || (unsigned < 0x09) || (unsigned > 0x0D && unsigned < 0x20)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Binary or control characters rejected inside TXT attachment.");
+            }
+        }
+        String text = new String(bytes, java.nio.charset.StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+        if (text.contains("<script") || text.contains("<html") || text.contains("<svg") || text.contains("javascript:")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Unsafe HTML/script content detected inside TXT attachment.");
+        }
     }
 
     public StoredDocumentFile storeBytes(String originalName, String contentType, byte[] bytes) {

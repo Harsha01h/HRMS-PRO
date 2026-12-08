@@ -526,11 +526,14 @@ public class EmployeeService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Reporting manager must not be inactive or terminated.");
         }
         if (currentEmployeeId != null) {
+            Set<UUID> visited = new java.util.HashSet<>();
             Employee cursor = manager.getReportingManager();
-            int hops = 0;
-            while (cursor != null && hops++ < MAX_MANAGER_DEPTH) {
+            while (cursor != null) {
                 if (currentEmployeeId.equals(cursor.getId())) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "Reporting hierarchy cannot contain a cycle.");
+                }
+                if (!visited.add(cursor.getId())) {
+                    break;
                 }
                 cursor = cursor.getReportingManager();
             }

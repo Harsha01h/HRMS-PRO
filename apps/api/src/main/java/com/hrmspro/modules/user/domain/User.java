@@ -47,10 +47,14 @@ public class User {
     @Column(nullable = false)
     private AccountStatus status;
 
+    @Column(length = 500)
     private String profilePicture;
 
     @Column(nullable = false)
     private String passwordHash;
+
+    @Column(name = "token_version")
+    private Integer tokenVersion = 0;
 
     @Column(nullable = false)
     private OffsetDateTime createdDate;
@@ -183,6 +187,18 @@ public class User {
 
     public void setUpdatedDate(OffsetDateTime updatedDate) {
         this.updatedDate = updatedDate;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion != null ? tokenVersion : 0;
+    }
+
+    public void setTokenVersion(Integer tokenVersion) {
+        this.tokenVersion = tokenVersion != null ? tokenVersion : 0;
+    }
+
+    public void incrementTokenVersion() {
+        this.tokenVersion = getTokenVersion() + 1;
     }
 }
 

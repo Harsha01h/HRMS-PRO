@@ -126,7 +126,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "/helpdesk",
-            element: <RouteGuard allowedRoles={["SUPER_ADMIN", "HR_ADMIN", "EMPLOYEE"]} />,
+            element: <RouteGuard allowedRoles={["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"]} />,
             children: [
               {
                 index: true,
@@ -136,7 +136,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "/reports",
-            element: <RouteGuard allowedRoles={["SUPER_ADMIN", "SENIOR_MANAGER"]} />,
+            element: <RouteGuard allowedRoles={["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"]} />,
             children: [
               {
                 index: true,
@@ -146,7 +146,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "/settings",
-            element: <RouteGuard allowedRoles={["SUPER_ADMIN"]} />,
+            element: <RouteGuard allowedRoles={["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"]} />,
             children: [
               {
                 index: true,
@@ -156,7 +156,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "/my-team",
-            element: <RouteGuard allowedRoles={["SENIOR_MANAGER"]} />,
+            element: <RouteGuard allowedRoles={["SENIOR_MANAGER", "HR_ADMIN", "SUPER_ADMIN"]} />,
             children: [
               {
                 index: true,

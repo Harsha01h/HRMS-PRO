@@ -32,6 +32,27 @@ import com.hrmspro.modules.employee.domain.EmploymentStatus;
 import com.hrmspro.modules.employee.domain.EmploymentType;
 import com.hrmspro.modules.employee.domain.Gender;
 import com.hrmspro.modules.employee.repository.EmployeeRepository;
+import com.hrmspro.modules.helpdesk.domain.ConfidentialityLevel;
+import com.hrmspro.modules.helpdesk.domain.HelpdeskTicket;
+import com.hrmspro.modules.helpdesk.domain.MessageType;
+import com.hrmspro.modules.helpdesk.domain.MessageVisibility;
+import com.hrmspro.modules.helpdesk.domain.SLAPolicy;
+import com.hrmspro.modules.helpdesk.domain.SlaCalendarType;
+import com.hrmspro.modules.helpdesk.domain.SupportGroup;
+import com.hrmspro.modules.helpdesk.domain.TicketCategory;
+import com.hrmspro.modules.helpdesk.domain.TicketHistory;
+import com.hrmspro.modules.helpdesk.domain.TicketHistoryAction;
+import com.hrmspro.modules.helpdesk.domain.TicketMessage;
+import com.hrmspro.modules.helpdesk.domain.TicketPriority;
+import com.hrmspro.modules.helpdesk.domain.TicketSequence;
+import com.hrmspro.modules.helpdesk.domain.TicketStatus;
+import com.hrmspro.modules.helpdesk.repository.HelpdeskTicketRepository;
+import com.hrmspro.modules.helpdesk.repository.SLAPolicyRepository;
+import com.hrmspro.modules.helpdesk.repository.SupportGroupRepository;
+import com.hrmspro.modules.helpdesk.repository.TicketCategoryRepository;
+import com.hrmspro.modules.helpdesk.repository.TicketHistoryRepository;
+import com.hrmspro.modules.helpdesk.repository.TicketMessageRepository;
+import com.hrmspro.modules.helpdesk.repository.TicketSequenceRepository;
 import com.hrmspro.modules.leave.domain.LeaveBalance;
 import com.hrmspro.modules.leave.domain.LeaveRequest;
 import com.hrmspro.modules.leave.domain.LeaveStatus;
@@ -39,6 +60,11 @@ import com.hrmspro.modules.leave.domain.LeaveType;
 import com.hrmspro.modules.leave.repository.LeaveBalanceRepository;
 import com.hrmspro.modules.leave.repository.LeaveRequestRepository;
 import com.hrmspro.modules.leave.repository.LeaveTypeRepository;
+import com.hrmspro.modules.settings.domain.Holiday;
+import com.hrmspro.modules.settings.domain.HolidayType;
+import com.hrmspro.modules.settings.domain.OrganizationSetting;
+import com.hrmspro.modules.settings.repository.HolidayRepository;
+import com.hrmspro.modules.settings.repository.OrganizationSettingRepository;
 import com.hrmspro.modules.notification.domain.NotificationType;
 import com.hrmspro.modules.notification.repository.NotificationRepository;
 import com.hrmspro.modules.notification.service.NotificationService;
@@ -1039,6 +1065,256 @@ public class SeedDataConfig {
         } catch (java.io.IOException ex) {
             throw new IllegalStateException("Unable to generate seed PDF bytes.", ex);
         }
+    }
+
+    @Bean
+    @Order(10)
+    CommandLineRunner seedHelpdesk(
+        TransactionTemplate transactionTemplate,
+        SLAPolicyRepository slaPolicyRepository,
+        SupportGroupRepository supportGroupRepository,
+        TicketCategoryRepository categoryRepository,
+        HelpdeskTicketRepository ticketRepository,
+        TicketSequenceRepository sequenceRepository,
+        TicketMessageRepository messageRepository,
+        TicketHistoryRepository historyRepository,
+        DepartmentRepository departmentRepository,
+        EmployeeRepository employeeRepository,
+        UserRepository userRepository
+    ) {
+        return args -> transactionTemplate.executeWithoutResult(txStatus -> {
+            if (slaPolicyRepository.count() == 0) {
+                slaPolicyRepository.saveAll(List.of(
+                    createSlaPolicy("Sample Low Priority SLA", "Standard 24h response / 72h resolution (editable sample)", TicketPriority.LOW, 24 * 60, 72 * 60),
+                    createSlaPolicy("Sample Medium Priority SLA", "Standard 8h response / 48h resolution (editable sample)", TicketPriority.MEDIUM, 8 * 60, 48 * 60),
+                    createSlaPolicy("Sample High Priority SLA", "Priority 2h response / 24h resolution (editable sample)", TicketPriority.HIGH, 2 * 60, 24 * 60),
+                    createSlaPolicy("Sample Urgent Priority SLA", "Critical 30m response / 4h resolution (editable sample)", TicketPriority.URGENT, 30, 4 * 60)
+                ));
+            }
+
+            if (supportGroupRepository.count() == 0) {
+                Department eng = departmentRepository.findByDepartmentNameIgnoreCase("Engineering").orElse(null);
+                Department pops = departmentRepository.findByDepartmentNameIgnoreCase("People Operations").orElse(null);
+                Department fin = departmentRepository.findByDepartmentNameIgnoreCase("Finance").orElse(null);
+
+                Employee empSuper = employeeRepository.findAll().stream().filter(e -> "EMP-0001".equals(e.getEmployeeCode())).findFirst().orElse(null);
+                Employee empHr = employeeRepository.findAll().stream().filter(e -> "EMP-0002".equals(e.getEmployeeCode())).findFirst().orElse(null);
+                Employee empMgr = employeeRepository.findAll().stream().filter(e -> "EMP-0003".equals(e.getEmployeeCode())).findFirst().orElse(null);
+                Employee empDev = employeeRepository.findAll().stream().filter(e -> "EMP-0004".equals(e.getEmployeeCode())).findFirst().orElse(null);
+
+                SupportGroup itDesk = new SupportGroup();
+                itDesk.setCode("IT_SUPPORT");
+                itDesk.setName("IT Service Desk");
+                itDesk.setDescription("Hardware, software licenses, email, VPN, and application access support.");
+                itDesk.setDepartment(eng);
+                itDesk.setGroupLead(empMgr);
+                java.util.Set<Employee> itMembers = new java.util.LinkedHashSet<>();
+                if (empMgr != null) itMembers.add(empMgr);
+                if (empDev != null) itMembers.add(empDev);
+                itDesk.setMembers(itMembers);
+
+                SupportGroup hrOps = new SupportGroup();
+                hrOps.setCode("HR_OPS");
+                hrOps.setName("HR & Employee Operations");
+                hrOps.setDescription("HR policies, onboarding, employee profile corrections, attendance, leave, and documents support.");
+                hrOps.setDepartment(pops);
+                hrOps.setGroupLead(empHr);
+                java.util.Set<Employee> hrMembers = new java.util.LinkedHashSet<>();
+                if (empHr != null) hrMembers.add(empHr);
+                if (empSuper != null) hrMembers.add(empSuper);
+                hrOps.setMembers(hrMembers);
+
+                SupportGroup payrollDesk = new SupportGroup();
+                payrollDesk.setCode("PAYROLL_SUPPORT");
+                payrollDesk.setName("Confidential Payroll Support");
+                payrollDesk.setDescription("Restricted compensation, payslip, and statutory deduction inquiries.");
+                payrollDesk.setDepartment(fin != null ? fin : pops);
+                payrollDesk.setGroupLead(empSuper);
+                java.util.Set<Employee> payMembers = new java.util.LinkedHashSet<>();
+                if (empSuper != null) payMembers.add(empSuper);
+                if (empHr != null) payMembers.add(empHr);
+                payrollDesk.setMembers(payMembers);
+
+                SupportGroup facilitiesDesk = new SupportGroup();
+                facilitiesDesk.setCode("FACILITIES_DESK");
+                facilitiesDesk.setName("Facilities & Administration");
+                facilitiesDesk.setDescription("Workplace facilities, access badges, seating, and office equipment.");
+                facilitiesDesk.setDepartment(pops);
+                facilitiesDesk.setGroupLead(empHr);
+                if (empHr != null) facilitiesDesk.setMembers(new java.util.LinkedHashSet<>(List.of(empHr)));
+
+                supportGroupRepository.saveAll(List.of(itDesk, hrOps, payrollDesk, facilitiesDesk));
+            }
+
+            if (categoryRepository.count() == 0) {
+                SLAPolicy medSla = slaPolicyRepository.findFirstByPriorityAndActiveTrueOrderByCreatedAtAsc(TicketPriority.MEDIUM).orElse(null);
+                SLAPolicy highSla = slaPolicyRepository.findFirstByPriorityAndActiveTrueOrderByCreatedAtAsc(TicketPriority.HIGH).orElse(null);
+                SLAPolicy lowSla = slaPolicyRepository.findFirstByPriorityAndActiveTrueOrderByCreatedAtAsc(TicketPriority.LOW).orElse(null);
+
+                SupportGroup itDesk = supportGroupRepository.findAllByOrderByNameAsc().stream().filter(g -> "IT_SUPPORT".equals(g.getCode())).findFirst().orElse(null);
+                SupportGroup hrOps = supportGroupRepository.findAllByOrderByNameAsc().stream().filter(g -> "HR_OPS".equals(g.getCode())).findFirst().orElse(null);
+                SupportGroup payDesk = supportGroupRepository.findAllByOrderByNameAsc().stream().filter(g -> "PAYROLL_SUPPORT".equals(g.getCode())).findFirst().orElse(null);
+                SupportGroup facDesk = supportGroupRepository.findAllByOrderByNameAsc().stream().filter(g -> "FACILITIES_DESK".equals(g.getCode())).findFirst().orElse(null);
+
+                Department eng = departmentRepository.findByDepartmentNameIgnoreCase("Engineering").orElse(null);
+                Department pops = departmentRepository.findByDepartmentNameIgnoreCase("People Operations").orElse(null);
+                Department fin = departmentRepository.findByDepartmentNameIgnoreCase("Finance").orElse(null);
+
+                categoryRepository.saveAll(List.of(
+                    createTicketCat("HR_SUPPORT", "HR Support", "Employee information updates, HR policy queries, and onboarding help.", TicketPriority.MEDIUM, pops, hrOps, medSla, ConfidentialityLevel.RESTRICTED_HR),
+                    createTicketCat("IT_SUPPORT", "IT Support", "Laptop, software licenses, email, network, and application access.", TicketPriority.HIGH, eng, itDesk, highSla, ConfidentialityLevel.STANDARD),
+                    createTicketCat("PAYROLL_SUPPORT", "Payroll Support", "Salary discrepancies, payslip issues, and deduction queries (do not attach banking credentials).", TicketPriority.HIGH, fin != null ? fin : pops, payDesk, highSla, ConfidentialityLevel.CONFIDENTIAL_PAYROLL),
+                    createTicketCat("ATTENDANCE_SUPPORT", "Attendance Support", "Missing check-in/out, shift punches, and attendance correction queries.", TicketPriority.MEDIUM, pops, hrOps, medSla, ConfidentialityLevel.STANDARD),
+                    createTicketCat("LEAVE_SUPPORT", "Leave Support", "Leave balance clarification, application status, and approval queries.", TicketPriority.MEDIUM, pops, hrOps, medSla, ConfidentialityLevel.STANDARD),
+                    createTicketCat("DOCUMENTS_SUPPORT", "Documents Support", "Document upload failures, verification status, and missing files.", TicketPriority.MEDIUM, pops, hrOps, medSla, ConfidentialityLevel.RESTRICTED_HR),
+                    createTicketCat("FACILITIES_ADMIN", "Facilities & Administration", "Access cards, office equipment, desks, and workplace logistics.", TicketPriority.LOW, pops, facDesk, lowSla, ConfidentialityLevel.STANDARD),
+                    createTicketCat("OTHER_GENERAL", "Other Employee Support", "General workplace inquiries routed to HR & Operations.", TicketPriority.LOW, pops, hrOps, lowSla, ConfidentialityLevel.STANDARD)
+                ));
+            }
+
+            if (ticketRepository.count() == 0) {
+                Employee devEmp = employeeRepository.findAll().stream().filter(e -> "EMP-0004".equals(e.getEmployeeCode())).findFirst().orElse(null);
+                User devUser = userRepository.findByEmailIgnoreCase("employee@hrmspro.com").orElse(null);
+                TicketCategory itCat = categoryRepository.findByCodeIgnoreCase("IT_SUPPORT").orElse(null);
+                if (devEmp != null && devUser != null && itCat != null) {
+                    int year = LocalDate.now().getYear();
+                    TicketSequence seq = new TicketSequence();
+                    seq.setSeqYear(year);
+                    seq.setNextSeq(2L);
+                    sequenceRepository.save(seq);
+
+                    OffsetDateTime created = OffsetDateTime.now().minusHours(1);
+                    SLAPolicy sla = itCat.getSlaPolicy();
+                    int frMins = sla != null ? sla.getFirstResponseMinutes() : 120;
+                    int resMins = sla != null ? sla.getResolutionMinutes() : 1440;
+
+                    HelpdeskTicket sample = new HelpdeskTicket();
+                    sample.setTicketNumber(String.format("HD-%d-%06d", year, 1));
+                    sample.setSubject("USB-C Docking Station Display Flickering");
+                    sample.setDescription("External monitor connected via desk USB-C dock drops signal intermittently after wake.");
+                    sample.setCategory(itCat);
+                    sample.setPriority(TicketPriority.HIGH);
+                    sample.setStatus(TicketStatus.OPEN);
+                    sample.setRequester(devEmp);
+                    sample.setCreatedByUser(devUser);
+                    sample.setAssignedGroup(itCat.getDefaultSupportGroup());
+                    sample.setConfidentialityLevel(itCat.getConfidentialityLevel());
+                    sample.setSlaPolicyId(sla != null ? sla.getId() : null);
+                    sample.setSlaPolicyName(sla != null ? sla.getName() : "Sample High Priority SLA");
+                    sample.setSlaCalendarType(SlaCalendarType.ELAPSED_24X7);
+                    sample.setSlaPauseOnWaiting(true);
+                    sample.setSlaEscalationEnabled(true);
+                    sample.setFirstResponseMinutesTarget(frMins);
+                    sample.setResolutionMinutesTarget(resMins);
+                    sample.setFirstResponseDueAt(created.plusMinutes(frMins));
+                    sample.setResolutionDueAt(created.plusMinutes(resMins));
+                    sample.setCreatedAt(created);
+                    sample.setUpdatedAt(created);
+                    HelpdeskTicket saved = ticketRepository.save(sample);
+
+                    TicketHistory h = new TicketHistory();
+                    h.setTicket(saved);
+                    h.setAction(TicketHistoryAction.CREATED);
+                    h.setNewValue(TicketStatus.OPEN.name());
+                    h.setPerformedBy(devUser);
+                    h.setReason("Initial seeded sample support ticket");
+                    h.setPerformedAt(created);
+                    historyRepository.save(h);
+
+                    TicketMessage m = new TicketMessage();
+                    m.setTicket(saved);
+                    m.setAuthor(devUser);
+                    m.setMessageType(MessageType.SYSTEM_EVENT);
+                    m.setVisibility(MessageVisibility.PARTICIPANTS);
+                    m.setMessage("Ticket " + saved.getTicketNumber() + " opened under IT Support.");
+                    messageRepository.save(m);
+                }
+            }
+        });
+    }
+
+    private SLAPolicy createSlaPolicy(String name, String desc, TicketPriority priority, int frMins, int resMins) {
+        SLAPolicy p = new SLAPolicy();
+        p.setName(name);
+        p.setDescription(desc);
+        p.setPriority(priority);
+        p.setFirstResponseMinutes(frMins);
+        p.setResolutionMinutes(resMins);
+        p.setCalendarType(SlaCalendarType.ELAPSED_24X7);
+        p.setPauseOnWaitingForEmployee(true);
+        p.setEscalationEnabled(true);
+        p.setActive(true);
+        return p;
+    }
+
+    private TicketCategory createTicketCat(
+        String code,
+        String name,
+        String desc,
+        TicketPriority priority,
+        Department dept,
+        SupportGroup group,
+        SLAPolicy sla,
+        ConfidentialityLevel level
+    ) {
+        TicketCategory c = new TicketCategory();
+        c.setCode(code);
+        c.setName(name);
+        c.setDescription(desc);
+        c.setDefaultPriority(priority);
+        c.setAssignedDepartment(dept);
+        c.setDefaultSupportGroup(group);
+        c.setSlaPolicy(sla);
+        c.setConfidentialityLevel(level);
+        c.setActive(true);
+        return c;
+    }
+
+    @Bean
+    @Order(11)
+    CommandLineRunner seedSettingsAndHolidays(
+        TransactionTemplate transactionTemplate,
+        OrganizationSettingRepository orgSettingRepository,
+        HolidayRepository holidayRepository
+    ) {
+        return args -> transactionTemplate.executeWithoutResult(status -> {
+            if (orgSettingRepository.findBySettingKey(OrganizationSetting.DEFAULT_KEY).isEmpty()) {
+                OrganizationSetting s = new OrganizationSetting();
+                s.setSettingKey(OrganizationSetting.DEFAULT_KEY);
+                s.setCompanyName("HRMS Pro");
+                s.setContactEmail("hr@hrmspro.com");
+                s.setContactPhone("+91 80 4000 1000");
+                s.setWebsite("https://hrmspro.local");
+                s.setAddress("Bengaluru, India");
+                s.setTimezone("Asia/Kolkata");
+                s.setCurrencyCode("INR");
+                s.setDateFormat("dd MMM yyyy");
+                s.setFinancialYearStartMonth(4);
+                s.setExcludeHolidaysFromLeave(true);
+                orgSettingRepository.save(s);
+            }
+
+            if (holidayRepository.count() == 0) {
+                int year = LocalDate.now().getYear();
+                holidayRepository.saveAll(List.of(
+                    makeHoliday("Republic Day", LocalDate.of(year, 1, 26), HolidayType.NATIONAL, "National public holiday"),
+                    makeHoliday("Independence Day", LocalDate.of(year, 8, 15), HolidayType.NATIONAL, "National Independence Day"),
+                    makeHoliday("Annual Company Foundation Day", LocalDate.of(year, 11, 1), HolidayType.COMPANY_OBSERVED, "Annual organization holiday")
+                ));
+            }
+        });
+    }
+
+    private Holiday makeHoliday(String name, LocalDate date, HolidayType type, String desc) {
+        Holiday h = new Holiday();
+        h.setName(name);
+        h.setHolidayDate(date);
+        h.setHolidayType(type);
+        h.setDescription(desc);
+        h.setOptionalHoliday(false);
+        h.setActive(true);
+        h.setArchived(false);
+        return h;
     }
 }
 

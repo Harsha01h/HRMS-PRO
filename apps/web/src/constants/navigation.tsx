@@ -81,19 +81,19 @@ export const navigationItems: NavigationItem[] = [
     label: "Helpdesk",
     to: "/helpdesk",
     icon: BellDot,
-    roles: ["SUPER_ADMIN", "HR_ADMIN", "EMPLOYEE"],
+    roles: ["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"],
   },
   {
     label: "Reports",
     to: "/reports",
     icon: ShieldCheck,
-    roles: ["SUPER_ADMIN", "SENIOR_MANAGER"],
+    roles: ["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"],
   },
   {
     label: "My Team",
     to: "/my-team",
     icon: Users,
-    roles: ["SENIOR_MANAGER"],
+    roles: ["SENIOR_MANAGER", "HR_ADMIN", "SUPER_ADMIN"],
   },
   {
     label: "My Profile",
@@ -105,7 +105,7 @@ export const navigationItems: NavigationItem[] = [
     label: "Settings",
     to: "/settings",
     icon: Settings,
-    roles: ["SUPER_ADMIN"],
+    roles: ["SUPER_ADMIN", "HR_ADMIN", "SENIOR_MANAGER", "EMPLOYEE"],
   },
 ];
 

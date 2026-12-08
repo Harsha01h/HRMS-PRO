@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,4 +40,7 @@ public interface LeaveBalanceRepository
     @Override
     @EntityGraph(attributePaths = {"employee", "employee.department", "leaveType", "lastAdjustedBy"})
     Page<LeaveBalance> findAll(@Nullable Specification<LeaveBalance> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"employee", "employee.department", "leaveType"})
+    List<LeaveBalance> findAll(@Nullable Specification<LeaveBalance> spec, Sort sort);
 }

@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,6 +41,16 @@ public interface LeaveRequestRepository
         "reviewedBy"
     })
     Page<LeaveRequest> findAll(@Nullable Specification<LeaveRequest> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+        "employee",
+        "employee.department",
+        "employee.reportingManager",
+        "employee.user",
+        "leaveType",
+        "reviewedBy"
+    })
+    List<LeaveRequest> findAll(@Nullable Specification<LeaveRequest> spec, Sort sort);
 
     @Query("""
         select count(lr) > 0

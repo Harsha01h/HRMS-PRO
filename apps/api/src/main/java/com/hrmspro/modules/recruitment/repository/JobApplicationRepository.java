@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,6 +33,9 @@ public interface JobApplicationRepository
         "hiredEmployee"
     })
     Page<JobApplication> findAll(@Nullable Specification<JobApplication> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"candidate", "jobOpening", "jobOpening.department"})
+    List<JobApplication> findAll(@Nullable Specification<JobApplication> spec, Sort sort);
 
     @EntityGraph(attributePaths = {
         "candidate",

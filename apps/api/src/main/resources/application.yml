@@ -82,4 +82,12 @@ app:
     notify-hr-on-expiry: ${APP_DOCUMENTS_NOTIFY_HR_ON_EXPIRY:true}
     retention-days-after-archive: ${APP_DOCUMENTS_RETENTION_DAYS_AFTER_ARCHIVE:2555}
     allow-permanent-deletion-by-super-admin: ${APP_DOCUMENTS_ALLOW_PERMANENT_DELETION:true}
+  helpdesk:
+    timezone: ${APP_HELPDESK_TIMEZONE:Asia/Kolkata}
+    max-attachment-size-bytes: ${APP_HELPDESK_MAX_ATTACHMENT_SIZE_BYTES:10485760}
+    reopen-window-days: ${APP_HELPDESK_REOPEN_WINDOW_DAYS:7}
+    auto-close-days-after-resolution: ${APP_HELPDESK_AUTO_CLOSE_DAYS:0}
+    approaching-sla-minutes-threshold: ${APP_HELPDESK_APPROACHING_SLA_MINUTES:60}
+    duplicate-submission-window-seconds: ${APP_HELPDESK_DUPLICATE_WINDOW_SECONDS:60}
+    allow-senior-manager-confidential-access: ${APP_HELPDESK_ALLOW_MANAGER_CONFIDENTIAL:false}
 

@@ -13,6 +13,7 @@ import com.hrmspro.shared.events.AttendanceCorrectedEvent;
 import com.hrmspro.shared.events.DepartmentUpdatedEvent;
 import com.hrmspro.shared.events.DocumentLifecycleEvent;
 import com.hrmspro.shared.events.EmployeeCreatedEvent;
+import com.hrmspro.shared.events.HelpdeskLifecycleEvent;
 import com.hrmspro.shared.events.EmployeeStatusChangedEvent;
 import com.hrmspro.shared.events.LeaveLifecycleEvent;
 import com.hrmspro.shared.events.PayrollLifecycleEvent;
@@ -963,6 +964,253 @@ public class HrmsDomainEventListener {
                 event.entityId(),
                 "/documents",
                 "act:doc:" + dedupBase
+            );
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onHelpdeskLifecycle(HelpdeskLifecycleEvent event) {
+        String suffix = event.dedupSuffix() != null ? ":" + event.dedupSuffix() : "";
+        String dedupBase = event.kind().name().toLowerCase() + ":" + event.ticketId() + suffix;
+        String safeCtx = event.confidential()
+            ? event.ticketNumber()
+            : event.ticketNumber() + " (" + event.subjectContext() + ")";
+
+        switch (event.kind()) {
+            case TICKET_CREATED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_TICKET_CREATED,
+                        "Helpdesk ticket created",
+                        safeCtx + " opened.",
+                        event.actorUserId(),
+                        event.actorEmail(),
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    event.actorUserId(),
+                    "New support ticket " + event.ticketNumber(),
+                    safeCtx + (event.detailNote() != null ? " • " + event.detailNote() : ""),
+                    NotificationType.HELPDESK_TICKET_CREATED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case TICKET_ASSIGNED, TICKET_REASSIGNED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_TICKET_ASSIGNED,
+                        "Helpdesk ticket assigned",
+                        safeCtx + " assigned.",
+                        event.actorUserId(),
+                        event.actorEmail(),
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    event.actorUserId(),
+                    event.kind() == HelpdeskLifecycleEvent.Kind.TICKET_REASSIGNED ? "Ticket reassigned" : "Ticket assigned",
+                    safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                    event.kind() == HelpdeskLifecycleEvent.Kind.TICKET_REASSIGNED ? NotificationType.HELPDESK_TICKET_REASSIGNED : NotificationType.HELPDESK_TICKET_ASSIGNED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case SUPPORT_REPLY_RECEIVED, EMPLOYEE_REPLY_RECEIVED -> notifyUsersByIds(
+                event.recipientUserIds(),
+                event.actorUserId(),
+                "New reply on " + event.ticketNumber(),
+                safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                NotificationType.HELPDESK_REPLY_RECEIVED,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
+            );
+            case INFO_REQUESTED -> notifyUsersByIds(
+                event.recipientUserIds(),
+                event.actorUserId(),
+                "Additional information requested (" + event.ticketNumber() + ")",
+                safeCtx + " requires your response in Helpdesk.",
+                NotificationType.HELPDESK_INFO_REQUESTED,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
+            );
+            case PRIORITY_CHANGED -> notifyUsersByIds(
+                event.recipientUserIds(),
+                event.actorUserId(),
+                "Ticket priority updated (" + event.ticketNumber() + ")",
+                safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                NotificationType.HELPDESK_PRIORITY_CHANGED,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
+            );
+            case SLA_APPROACHING -> notifyUsersByIds(
+                event.recipientUserIds(),
+                null,
+                "SLA deadline approaching (" + event.ticketNumber() + ")",
+                safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                NotificationType.HELPDESK_SLA_APPROACHING,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
+            );
+            case SLA_BREACHED -> notifyUsersByIds(
+                event.recipientUserIds(),
+                null,
+                "SLA breached (" + event.ticketNumber() + ")",
+                safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                NotificationType.HELPDESK_SLA_BREACHED,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
+            );
+            case TICKET_ESCALATED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_ESCALATED,
+                        "Helpdesk ticket escalated",
+                        safeCtx + " escalated due to SLA breach.",
+                        null,
+                        null,
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    null,
+                    "Ticket escalated (" + event.ticketNumber() + ")",
+                    safeCtx + (event.detailNote() != null ? " — " + event.detailNote() : ""),
+                    NotificationType.HELPDESK_ESCALATED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case TICKET_RESOLVED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_TICKET_RESOLVED,
+                        "Helpdesk ticket resolved",
+                        safeCtx + " marked resolved.",
+                        event.actorUserId(),
+                        event.actorEmail(),
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    event.actorUserId(),
+                    "Ticket resolved (" + event.ticketNumber() + ")",
+                    safeCtx + " has been resolved. Confirm closure or reopen if needed.",
+                    NotificationType.HELPDESK_TICKET_RESOLVED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case TICKET_CLOSED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_TICKET_CLOSED,
+                        "Helpdesk ticket closed",
+                        safeCtx + " closed.",
+                        event.actorUserId(),
+                        event.actorEmail(),
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    event.actorUserId(),
+                    "Ticket closed (" + event.ticketNumber() + ")",
+                    safeCtx + " has been closed.",
+                    NotificationType.HELPDESK_TICKET_CLOSED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case TICKET_REOPENED -> {
+                if (!event.confidential()) {
+                    recordActivity(
+                        ActivityEventType.HELPDESK_TICKET_REOPENED,
+                        "Helpdesk ticket reopened",
+                        safeCtx + " reopened by requester.",
+                        event.actorUserId(),
+                        event.actorEmail(),
+                        null,
+                        null,
+                        "HELPDESK_TICKET",
+                        event.ticketId(),
+                        "/helpdesk",
+                        "act:hd:" + dedupBase
+                    );
+                }
+                notifyUsersByIds(
+                    event.recipientUserIds(),
+                    event.actorUserId(),
+                    "Ticket reopened (" + event.ticketNumber() + ")",
+                    safeCtx + " was reopened.",
+                    NotificationType.HELPDESK_TICKET_REOPENED,
+                    "HELPDESK_TICKET",
+                    event.ticketId(),
+                    "/helpdesk",
+                    "notif:hd:" + dedupBase
+                );
+            }
+            case FEEDBACK_REQUESTED -> notifyUsersByIds(
+                event.recipientUserIds(),
+                event.actorUserId(),
+                "Feedback requested (" + event.ticketNumber() + ")",
+                "Please rate your support experience for " + event.ticketNumber() + ".",
+                NotificationType.HELPDESK_FEEDBACK_REQUESTED,
+                "HELPDESK_TICKET",
+                event.ticketId(),
+                "/helpdesk",
+                "notif:hd:" + dedupBase
             );
         }
     }

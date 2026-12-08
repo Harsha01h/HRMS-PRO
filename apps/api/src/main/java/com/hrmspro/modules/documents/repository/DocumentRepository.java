@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,6 +35,15 @@ public interface DocumentRepository extends JpaRepository<Document, UUID>, JpaSp
         "archivedBy"
     })
     Page<Document> findAll(@Nullable Specification<Document> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+        "category",
+        "ownerEmployee",
+        "ownerEmployee.department",
+        "ownerEmployee.user",
+        "department"
+    })
+    List<Document> findAll(@Nullable Specification<Document> spec, Sort sort);
 
     @EntityGraph(attributePaths = {
         "category",

@@ -47,7 +47,11 @@ public record DashboardSummaryResponse(
         long pendingDocumentVerificationsCount,
         long expiringDocumentsCount,
         long expiredDocumentsCount,
-        long overdueDocumentRequestsCount
+        long overdueDocumentRequestsCount,
+        long openSupportTicketsCount,
+        long urgentSupportTicketsCount,
+        long overdueSupportTicketsCount,
+        long slaBreachedTicketsCount
     ) {}
 
     public record ManagerMetrics(
@@ -98,6 +102,9 @@ public record DashboardSummaryResponse(
         long pendingDocumentRequestsCount,
         long rejectedDocumentsCount,
         long expiringDocumentsCount,
-        long pendingPolicyAcknowledgmentsCount
+        long pendingPolicyAcknowledgmentsCount,
+        long myOpenTicketsCount,
+        long myWaitingReplyTicketsCount,
+        long myRecentlyResolvedTicketsCount
     ) {}
 }

@@ -30,5 +30,8 @@ public interface PayrollRecordRepository
     @EntityGraph(attributePaths = {"employee", "employee.department", "componentLines"})
     List<PayrollRecord> findByPayrollRun_IdOrderByEmployeeCodeSnapshotAsc(UUID payrollRunId);
 
+    @EntityGraph(attributePaths = {"payrollRun", "employee", "employee.department"})
+    List<PayrollRecord> findByPayrollRun_IdInOrderByEmployeeCodeSnapshotAsc(List<UUID> payrollRunIds);
+
     void deleteByPayrollRun_Id(UUID payrollRunId);
 }
